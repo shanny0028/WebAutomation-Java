@@ -4,6 +4,7 @@ import cucumber.TestContext;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
+import managers.FileReaderManager;
 
 import java.io.IOException;
 
@@ -22,7 +23,7 @@ public class HomePageSteps extends Steps{
     public void heSearchFor(String product) throws IOException {
 //		mylist=reader.getexceldata("data",1);
 //		System.out.println("My Name"+mylist.get(0).get("NAME"));
-        mylist = reader.getexceldata("data");
+        mylist = FileReaderManager.getInstance().getExcelReader().getexceldata("data");
         for (int i = 0; i < mylist.size(); i++) {
             System.out.println("lets checl list ++" + mylist.get(i));
         }
