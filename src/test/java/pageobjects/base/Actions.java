@@ -5,8 +5,14 @@ import io.appium.java_client.TouchAction;
 import io.appium.java_client.touch.WaitOptions;
 import io.appium.java_client.touch.offset.PointOption;
 import org.openqa.selenium.By;
+import org.openqa.selenium.Cookie;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebDriver.Window;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.WindowType;
 import org.openqa.selenium.support.PageFactory;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.io.File;
 import java.time.Duration;
@@ -15,9 +21,41 @@ import java.util.concurrent.TimeUnit;
 public class Actions {
     WebDriver driver;
     AppiumDriver driver2;
+    private static final int DEFAULT_TIMEOUT = 10;
+
     public Actions (WebDriver driver){
         this.driver = driver;
         PageFactory.initElements(driver, this);
+    }
+
+    public WebElement waitForElementToBeClickable(By selector) {
+        return new WebDriverWait(driver, Duration.ofSeconds(DEFAULT_TIMEOUT))
+                .until(ExpectedConditions.elementToBeClickable(selector));
+    }
+
+    public WebElement waitForElementToBeClickable(By selector, int timeoutSeconds) {
+        return new WebDriverWait(driver, Duration.ofSeconds(timeoutSeconds))
+                .until(ExpectedConditions.elementToBeClickable(selector));
+    }
+
+    public WebElement waitForVisibilityOfElement(By selector) {
+        return new WebDriverWait(driver, Duration.ofSeconds(DEFAULT_TIMEOUT))
+                .until(ExpectedConditions.visibilityOfElementLocated(selector));
+    }
+
+    public WebElement waitForVisibilityOfElement(By selector, int timeoutSeconds) {
+        return new WebDriverWait(driver, Duration.ofSeconds(timeoutSeconds))
+                .until(ExpectedConditions.visibilityOfElementLocated(selector));
+    }
+
+    public boolean waitForInvisibilityOfElement(By selector) {
+        return new WebDriverWait(driver, Duration.ofSeconds(DEFAULT_TIMEOUT))
+                .until(ExpectedConditions.invisibilityOfElementLocated(selector));
+    }
+
+    public WebElement waitForPresenceOfElement(By selector) {
+        return new WebDriverWait(driver, Duration.ofSeconds(DEFAULT_TIMEOUT))
+                .until(ExpectedConditions.presenceOfElementLocated(selector));
     }
 
     public void clearInput(By selector){
@@ -48,10 +86,12 @@ public class Actions {
 
     public void getUrl(String url){
         driver.get(url);
+        driver.manage().addCookie(new Cookie("testcookie", "testvalue"));
     }
 
     public void setValue(By selector,String text){
         driver.findElement(selector).sendKeys(text);
+        
     }
 
     public void quit(){

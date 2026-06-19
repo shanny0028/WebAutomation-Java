@@ -28,7 +28,6 @@ public class HomePageSteps extends Steps{
             System.out.println("lets checl list ++" + mylist.get(i));
         }
 //		reader.getexceldata("data",3);
-        System.out.println("printiing webelement for Andriod "+ mobHomePage.selectMethod());
         homePage.enterProduct(product);
         homePage.clickOnSearchButton();
     }
@@ -57,6 +56,5 @@ public class HomePageSteps extends Steps{
     @Then("^User should be asked to login before checkout$")
     public void enterPersonalDetailsOnLoginPage() throws InterruptedException {
         loginPage.loginToCheckOut();
-        homePage.closeBrowser();
     }
 }

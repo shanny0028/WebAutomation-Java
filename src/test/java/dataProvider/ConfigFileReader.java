@@ -55,19 +55,47 @@ public class ConfigFileReader {
 	}
  
 	public DriverType getBrowser() {
-		String browserName = properties.getProperty("browser");
-		if(browserName == null || browserName.equals("chrome")) return DriverType.CHROME;
-		else if(browserName.equalsIgnoreCase("firefox")) return DriverType.FIREFOX;
-		else if(browserName.equals("iexplorer")) return DriverType.INTERNETEXPLORER;
-		else throw new RuntimeException("Browser Name Key value in Configuration.properties is not matched : " + browserName);
+		// CLI (-Dbrowser=chrome) takes priority over config file
+		String browserName = System.getProperty("browser");
+		if (browserName == null) browserName = properties.getProperty("browser");
+		if (browserName == null || browserName.equalsIgnoreCase("chrome")) return DriverType.CHROME;
+		else if (browserName.equalsIgnoreCase("firefox")) return DriverType.FIREFOX;
+		else if (browserName.equalsIgnoreCase("iexplorer")) return DriverType.INTERNETEXPLORER;
+		else if (browserName.equalsIgnoreCase("edge")) return DriverType.EDGE;
+		else throw new RuntimeException("Unsupported browser: '" + browserName + "'. Use: chrome, firefox, edge, iexplorer");
 	}
- 
+
 	public EnvironmentType getEnvironment() {
-		String environmentName = properties.getProperty("environment");
-		if(environmentName == null || environmentName.equalsIgnoreCase("local")) return EnvironmentType.LOCAL;
-		else if(environmentName.equals("remote")) return EnvironmentType.REMOTE;
-		else if(environmentName.equals("mobile")) return EnvironmentType.MOBILE;
-		else throw new RuntimeException("Environment Type Key value in Configuration.properties is not matched : " + environmentName);
+		// CLI (-Denvironment=remote) takes priority over config file
+		String environmentName = System.getProperty("environment");
+		if (environmentName == null) environmentName = properties.getProperty("environment");
+		if (environmentName == null || environmentName.equalsIgnoreCase("local")) return EnvironmentType.LOCAL;
+		else if (environmentName.equalsIgnoreCase("remote")) return EnvironmentType.REMOTE;
+		else if (environmentName.equalsIgnoreCase("mobile")) return EnvironmentType.MOBILE;
+		else throw new RuntimeException("Unsupported environment: '" + environmentName + "'. Use: local, remote, mobile");
+	}
+
+	/**
+	 * Remote grid / BrowserStack hub URL.
+	 * CLI: -DremoteUrl=https://user:key@hub-cloud.browserstack.com/wd/hub
+	 */
+	public String getRemoteUrl() {
+		String remoteUrl = System.getProperty("remoteUrl");
+		if (remoteUrl == null) remoteUrl = properties.getProperty("remoteUrl");
+		if (remoteUrl != null) return remoteUrl;
+		throw new RuntimeException("remoteUrl not set. Pass -DremoteUrl=<hub-url> or add remoteUrl to config.");
+	}
+
+	/** BrowserStack user name (optional, can be embedded in remoteUrl). CLI: -Dbs.user=xxx */
+	public String getBrowserstackUser() {
+		String val = System.getProperty("bs.user");
+		return val != null ? val : properties.getProperty("bs.user", "");
+	}
+
+	/** BrowserStack automate key (optional, can be embedded in remoteUrl). CLI: -Dbs.key=xxx */
+	public String getBrowserstackKey() {
+		String val = System.getProperty("bs.key");
+		return val != null ? val : properties.getProperty("bs.key", "");
 	}
  
 	public Boolean getBrowserWindowSize() {

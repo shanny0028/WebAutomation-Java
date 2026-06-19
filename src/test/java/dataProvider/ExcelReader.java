@@ -1,5 +1,7 @@
 package dataProvider;
 
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
@@ -17,8 +19,9 @@ public class ExcelReader {
         System.out.println("))))))))))"+path);
         FileInputStream fs = new FileInputStream(path+"\\configs\\Data.xlsx");
 //Creating a workbook
-        XSSFWorkbook workbook = new XSSFWorkbook(fs);
-        XSSFSheet sheet = workbook.getSheet(Sheett);
+        // XSSFWorkbook workbook = (XSSFWorkbook) WorkbookFactory.create(fs);
+        Workbook workbook = WorkbookFactory.create(fs);
+        XSSFSheet sheet = (XSSFSheet) workbook.getSheet(Sheett);
         int last = sheet.getLastRowNum();
         int first = sheet.getFirstRowNum();
 

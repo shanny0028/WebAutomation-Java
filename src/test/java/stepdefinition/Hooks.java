@@ -2,6 +2,7 @@ package stepdefinition;
 
 import cucumber.TestContext;
 import managers.FileReaderManager;
+import pageobjects.base.Actions;
 
 import io.cucumber.java.After;
 import io.cucumber.java.Before;
@@ -19,18 +20,34 @@ public class Hooks extends Steps {
         // Remove any pre-existing download files matching your expected name fragment
         // so isFileDownloaded() cannot return a false positive from a previous run.
         String downloadDir = FileReaderManager.getInstance().getConfigReader().getDownloadDir();
-        testContext.getPageObjectManager().getActions().clearDownloadDir(downloadDir, "");
+        Actions webActions = testContext.getPageObjectManager().getActions();
+        if (webActions != null) {
+            webActions.clearDownloadDir(downloadDir, "");
+        }
     }
 
     @After(order = 1, value = "@UI or @Mobile")
     public void tearDown(Scenario scenario) {
-
-//        validate if scenario has failed
-        if (scenario.isFailed()) {
-            final byte[] screenshot = ((TakesScreenshot) testContext.getPageObjectManager().getActions().getdriver()).getScreenshotAs(OutputType.BYTES);
-            scenario.attach(screenshot, "image/png", scenario.getName());
+        Actions webActions = testContext.getPageObjectManager().getActions();
+        if (webActions == null) {
+            return;
         }
+
+        // Keep hook errors out of scenario results so report generation remains stable.
+        if (scenario.isFailed()) {
+            try {
+                final byte[] screenshot = ((TakesScreenshot) webActions.getdriver()).getScreenshotAs(OutputType.BYTES);
+                scenario.attach(screenshot, "image/png", scenario.getName());
+            } catch (Exception e) {
+                System.err.println("Failed to capture screenshot in @After hook: " + e.getMessage());
+            }
+        }
+
         System.out.println("closing browse9940454");
-        testContext.getPageObjectManager().getActions().quit();
+        try {
+            webActions.quit();
+        } catch (Exception e) {
+            System.err.println("Driver already closed during @After hook: " + e.getMessage());
+        }
     }
 }

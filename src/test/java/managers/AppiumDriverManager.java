@@ -10,12 +10,14 @@ import java.net.MalformedURLException;
 import java.net.URL;
 
 public class AppiumDriverManager {
-    private AppiumDriver driver;
+    private static final ThreadLocal<AppiumDriver> DRIVER_HOLDER = new ThreadLocal<>();
 
     public AppiumDriver getDriver() {
+        AppiumDriver driver = DRIVER_HOLDER.get();
         if (driver == null) {
             try {
                 driver = creteMobileDriver();
+                DRIVER_HOLDER.set(driver);
                 System.out.println("driver is inside try");
             } catch (MalformedURLException e) {
                 e.printStackTrace();
@@ -26,6 +28,7 @@ public class AppiumDriverManager {
     }
 
     private AppiumDriver creteMobileDriver() throws MalformedURLException {
+        AppiumDriver driver = null;
         String platform= FileReaderManager.getInstance().getConfigReader().getMobilePlatform();
         switch (platform) {
             case "android" :
@@ -76,8 +79,13 @@ public class AppiumDriverManager {
         return capabilities;
     }
     public void closeDriver() {
+        AppiumDriver driver = DRIVER_HOLDER.get();
         if (driver != null) {
-            driver.quit();
+            try {
+                driver.quit();
+            } finally {
+                DRIVER_HOLDER.remove();
+            }
         }
     }
 }

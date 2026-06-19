@@ -31,7 +31,6 @@ public class Steps {
         addToCartPage = pom.getPage(AddToCartPage.class);
         checkOutPage = pom.getPage(CheckOutPage.class);
         loginPage = pom.getPage(LoginPage.class);
-        mobHomePage = pom.getPage(MobHomePage.class);
         actions = pom.getActions();
         mobActions = pom.getMobileActions();
     }

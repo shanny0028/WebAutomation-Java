@@ -4,24 +4,28 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.time.Duration;
 
-import io.appium.java_client.AppiumDriver;
+import org.openqa.selenium.MutableCapabilities;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.edge.EdgeDriver;
+import org.openqa.selenium.edge.EdgeOptions;
 import org.openqa.selenium.firefox.FirefoxDriver;
+import org.openqa.selenium.firefox.FirefoxOptions;
 import org.openqa.selenium.ie.InternetExplorerDriver;
+import org.openqa.selenium.remote.RemoteWebDriver;
 import enums.DriverType;
 import enums.EnvironmentType;
-import io.github.bonigarcia.wdm.WebDriverManager;
 
+import java.util.HashMap;
 import static java.time.temporal.ChronoUnit.SECONDS;
 
 
-public class DriverFactory {
-	private WebDriver driver;
-	private AppiumDriver mobDriver;
-	private static DriverType driverType;
-	private static EnvironmentType environmentType;
+public class 
+DriverFactory {
+	private static final ThreadLocal<WebDriver> DRIVER_HOLDER = new ThreadLocal<>();
+	private final DriverType driverType;
+	private final EnvironmentType environmentType;
 
  
 	public DriverFactory() {
@@ -30,27 +34,69 @@ public class DriverFactory {
 	}
  
 	public WebDriver getDriver() throws MalformedURLException {
-		if(driver == null) driver = createDriver();
+		WebDriver driver = DRIVER_HOLDER.get();
+		if(driver == null) {
+			driver = createDriver();
+			DRIVER_HOLDER.set(driver);
+		}
 		return driver;
 	}
  
 	private WebDriver createDriver() throws MalformedURLException {
 		   switch (environmentType) {	    
-	        case LOCAL : driver = createLocalDriver();
-	        	break;
-	        case REMOTE : driver = createRemoteDriver();
-	        	break;
-			case MOBILE : driver= null;
+	        case LOCAL : return createLocalDriver();
+	        case REMOTE : return createRemoteDriver();
+			case MOBILE : return null;
+			default: return null;
 		   }
-		   return driver;
 	}
 
 
-	private WebDriver createRemoteDriver() {
-		throw new RuntimeException("RemoteWebDriver is not yet implemented");
+	/**
+	 * Creates a RemoteWebDriver pointing at a Selenium Grid or BrowserStack hub.
+	 *
+	 * Command-line examples:
+	 *   Selenium Grid : mvn test -Denvironment=remote -Dbrowser=chrome -DremoteUrl=http://localhost:4444/wd/hub
+	 *   BrowserStack  : mvn test -Denvironment=remote -Dbrowser=chrome \
+	 *                       -DremoteUrl=https://hub-cloud.browserstack.com/wd/hub \
+	 *                       -Dbs.user=<user> -Dbs.key=<key>
+	 */
+	private WebDriver createRemoteDriver() throws MalformedURLException {
+		String remoteUrl = FileReaderManager.getInstance().getConfigReader().getRemoteUrl();
+		MutableCapabilities capabilities = buildCapabilitiesForRemote();
+
+		// BrowserStack extra capabilities (ignored when user/key are blank)
+		String bsUser = FileReaderManager.getInstance().getConfigReader().getBrowserstackUser();
+		String bsKey  = FileReaderManager.getInstance().getConfigReader().getBrowserstackKey();
+		if (!bsUser.isEmpty() && !bsKey.isEmpty()) {
+			HashMap<String, Object> bsOptions = new HashMap<>();
+			bsOptions.put("userName", bsUser);
+			bsOptions.put("accessKey", bsKey);
+			bsOptions.put("browserName", driverType.name().toLowerCase());
+			capabilities.setCapability("bstack:options", bsOptions);
+			// embed credentials in URL if not already present
+			if (!remoteUrl.contains("@")) {
+				remoteUrl = remoteUrl.replace("https://", "https://" + bsUser + ":" + bsKey + "@");
+			}
+		}
+
+		WebDriver driver = new RemoteWebDriver(new URL(remoteUrl), capabilities);
+		
+		System.out.println("RemoteWebDriver created: " + remoteUrl + " | browser: " + driverType);
+		return driver;
+	}
+
+	private MutableCapabilities buildCapabilitiesForRemote() {
+		switch (driverType) {
+			case FIREFOX:  return new FirefoxOptions();
+			case EDGE:     return new EdgeOptions();
+			case CHROME:
+			default:       return new ChromeOptions();
+		}
 	}
  
 	private WebDriver createLocalDriver() {
+        WebDriver driver;
         switch (driverType) {
         case FIREFOX :
 			// WebDriverManager.firefoxdriver().setup();
@@ -74,6 +120,13 @@ public class DriverFactory {
 			// WebDriverManager.iedriver().setup();
 			driver = new InternetExplorerDriver();
     		break;
+        case EDGE :
+			EdgeOptions edgeOptions = new EdgeOptions();
+			edgeOptions.addArguments("--disable-notifications", "--disable-infobars");
+			driver = new EdgeDriver(edgeOptions);
+			break;
+        default:
+			throw new IllegalStateException("Unsupported browser type: " + driverType);
         }
  
         if(FileReaderManager.getInstance().getConfigReader().getBrowserWindowSize()) driver.manage().window().maximize();
@@ -81,8 +134,14 @@ public class DriverFactory {
 		return driver;
 	}
 	public void closeDriver() {
-		driver.close();
-		driver.quit();
+		WebDriver driver = DRIVER_HOLDER.get();
+		if (driver != null) {
+			try {
+				driver.quit();
+			} finally {
+				DRIVER_HOLDER.remove();
+			}
+		}
 	}	
  
 }
